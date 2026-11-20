@@ -1,9 +1,54 @@
-data:
-    path: "../data/PRSA_data_2010.1.1-2014.12.31.csv"
+# Configuración central del Proyecto 2: pronóstico horario de PM2.5 en Beijing.
+# Todas las decisiones del pipeline viven aquí para que el notebook y los scripts
+# usen exactamente los mismos valores.
 
-experiment_name: "test"
+data:
+  raw_path: "data/raw/PRSA_data_2010.1.1-2014.12.31.csv"
+  processed_dir: "data/processed"
+  target: "pm2_5"
+  # Huecos de PM2.5 de hasta esta cantidad de horas se interpolan linealmente.
+  # Las ventanas que tocan huecos más largos se descartan.
+  max_gap_interp: 24
+
+split:
+  # Límites inclusivos del entrenamiento y la validación; el resto es prueba.
+  train_end: "2013-12-31 23:00"
+  val_end: "2014-06-30 23:00"
+
+features:
+  # Covariables observadas: entran solo con su pasado (dentro de la ventana).
+  past_covariates: ["dewp", "temp", "pres", "iws",
+                    "cbwd_NE", "cbwd_NW", "cbwd_SE", "cbwd_cv"]
+  # Covariables de calendario: conocidas de antemano.
+  calendar: ["hour_sin", "hour_cos"]
+  # Variables con cola pesada a las que se aplica log1p antes de escalar.
+  log_cols: ["pm2_5", "iws"]
+
+windows:
+  input_len: 72     # 3 días de historia
+  horizon: 24       # pronóstico del día siguiente, hora a hora
+  # Distancia en horas entre orígenes consecutivos de las ventanas de
+  # entrenamiento. Ventanas vecinas comparten 71/72 horas de entrada, así que
+  # con paso 2 se pierde poca información y cada época tarda la mitad.
+  # Validación y prueba siempre usan paso 1 (se evalúan todas las horas).
+  train_stride: 2
 
 train:
-    model: "random-forest"
-    hyperparameters:
-        seed: 421
+  seed: 42
+  batch_size: 256
+  epochs: 100
+  patience: 10
+
+models:
+  lstm:
+    hidden1: 64
+    hidden2: 32
+    dropout: 0.2
+    lr: 0.001
+  transformer:
+    d_model: 32
+    n_heads: 4
+    n_layers: 2
+    dim_ff: 64
+    dropout: 0.1
+    lr: 0.0005

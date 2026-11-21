@@ -15,6 +15,24 @@ presión, viento), pronosticar el PM2.5 de las **próximas 24 horas**, hora a ho
 - **Métricas:** MAE, RMSE y MASE (el MAPE no se usa porque la serie tiene valores en cero).
 - **Baselines:** persistencia y naive estacional de 24 h.
 
+## Resultados
+
+Prueba jul–dic 2014 (4.393 ventanas), en µg/m³. Entrenamiento en CPU, hasta 100 épocas con early stopping.
+
+| Modelo | MAE | RMSE | MASE | Entrenamiento |
+|---|---|---|---|---|
+| Transformer | **44,5** | 69,8 | **0,641** | 58 épocas · 51 min |
+| LSTM | 44,6 | **69,1** | 0,642 | 57 épocas · 10 min |
+| LSTM solo PM2.5 (control) | 46,3 | 71,4 | 0,666 | 79 épocas · 16 min |
+| Persistencia | 48,2 | 76,7 | 0,694 | — |
+| Naive estacional 24 h | 66,3 | 97,6 | 0,955 | — |
+
+- Ambos modelos superan a la persistencia (≈ 7,5 % menos MAE, ≈ 10 % menos RMSE); la ventaja crece con el horizonte (≈ 13 % en h = 24), pero en h = 1 la persistencia sigue siendo mejor.
+- LSTM y Transformer quedan empatados en precisión; se recomienda la **LSTM** por menor RMSE, mejor desempeño entre 6 y 18 h y 5 veces menos tiempo de entrenamiento.
+- Limitación principal: ambos modelos subestiman los episodios severos (> 150 µg/m³), donde la persistencia los supera.
+
+El análisis completo está en la sección 5 del notebook.
+
 ## Estructura
 
 ```
